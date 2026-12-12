@@ -8,7 +8,6 @@ from fastapi import (
     Request,
     status,
 )
-from fastapi.responses import JSONResponse
 from uuid import uuid4
 from sqlalchemy import func
 from sqlmodel import Session, select
@@ -17,6 +16,7 @@ from ..database import get_db
 from ..models import SKU, StockEntry, StockExit
 from ..schemas import (
     DirectStockEditAttempt,
+    DirectStockEditRejectedResponse,
     InventoryAuditRequest,
     InventoryAuditResponse,
     OrderResponse,
@@ -219,7 +219,11 @@ def get_product(id: int, db: Session = Depends(get_db)):
     product = _get_sku_or_404(db, id)
     return _sku_response(db, product)
 
-@router.patch("/products/{id}/stock")
+@router.patch(
+    "/products/{id}/stock",
+    response_model=DirectStockEditRejectedResponse,
+    status_code=status.HTTP_409_CONFLICT,
+)
 def reject_direct_stock_edit(
     id: int,
     payload: DirectStockEditAttempt,
@@ -300,16 +304,12 @@ def reject_direct_stock_edit(
         request_id=request_id,
     )
 
-    return JSONResponse(
-        status_code=status.HTTP_409_CONFLICT,
-        content={
-            "detail": (
-                "Direct stock modification is not allowed. "
-                "Stock can only be changed through inbound "
-                "or outbound orders."
-            )
-        },
-        background=background_tasks,
+    return DirectStockEditRejectedResponse(
+        detail=(
+            "Direct stock modification is not allowed. "
+            "Stock can only be changed through inbound "
+            "or outbound orders."
+        )
     )
 
 @router.post(

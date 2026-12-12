@@ -75,6 +75,14 @@ class DirectStockEditAttempt(RequestSchema):
         "increment",
         "decrement",
     ]
+
+
+class DirectStockEditRejectedResponse(BaseModel):
+    """Public error returned when a direct stock edit is rejected."""
+
+    detail: str
+
+
 class InventoryAuditRequest(RequestSchema):
     physical_quantity: int = Field(ge=0)
 

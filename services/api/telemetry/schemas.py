@@ -36,3 +36,9 @@ class TelemetryBatch(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     events: list[TelemetryEvent]
+
+
+class TelemetryReceipt(BaseModel):
+    """Acknowledgement returned after a telemetry batch is accepted."""
+
+    received: int = Field(ge=0)
