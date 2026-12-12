@@ -42,24 +42,15 @@ export interface OutboundOrderResponse extends OutboundOrderPayload {
   user_uuid: string;
 }
 
-export interface OrderProduct {
-  id: number;
-  name: string;
-  sku: string;
-  client_name: string;
-  category: Category;
-  warehouse: Warehouse;
-}
-
 export interface InventoryOrder {
   order_type: OrderType;
   id: number;
-  sku_id: number;
+  product_name: string;
+  product_sku: string;
   quantity: number;
   warehouse: Warehouse;
   created_at: string;
   user_uuid: string;
-  sku: OrderProduct;
   reference: string | null;
   exit_type: ExitType | null;
   tracking_number: string | null;

@@ -135,24 +135,15 @@ class StockExitResponse(BaseModel):
     user_uuid: str
 
 
-class OrderSKUResponse(BaseModel):
-    id: int
-    name: str
-    sku: str
-    client_name: str
-    category: Category
-    warehouse: Warehouse
-
-
 class OrderResponse(BaseModel):
     order_type: str
     id: int
-    sku_id: int
+    product_name: str
+    product_sku: str
     quantity: int
     warehouse: Warehouse
     created_at: datetime
     user_uuid: str
-    sku: OrderSKUResponse
 
     # Inbound-only field
     reference: Optional[str] = None

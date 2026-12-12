@@ -20,7 +20,6 @@ from ..schemas import (
     InventoryAuditRequest,
     InventoryAuditResponse,
     OrderResponse,
-    OrderSKUResponse,
     SKUCreate,
     SKUListItem,
     SKUResponse,
@@ -663,20 +662,13 @@ def list_orders(db: Session = Depends(get_db)):
             OrderResponse(
                 order_type="inbound",
                 id=entry.id,
-                sku_id=entry.sku_id,
+                product_name=sku.name,
+                product_sku=sku.sku,
                 quantity=entry.quantity,
                 warehouse=entry.warehouse,
                 created_at=entry.created_at,
                 user_uuid=entry.user_uuid,
                 reference=entry.reference,
-                sku=OrderSKUResponse(
-                    id=sku.id,
-                    name=sku.name,
-                    sku=sku.sku,
-                    client_name=sku.client_name,
-                    category=sku.category,
-                    warehouse=sku.warehouse,
-                ),
             )
         )
 
@@ -691,21 +683,14 @@ def list_orders(db: Session = Depends(get_db)):
             OrderResponse(
                 order_type="outbound",
                 id=stock_exit.id,
-                sku_id=stock_exit.sku_id,
+                product_name=sku.name,
+                product_sku=sku.sku,
                 quantity=stock_exit.quantity,
                 warehouse=stock_exit.warehouse,
                 created_at=stock_exit.created_at,
                 user_uuid=stock_exit.user_uuid,
                 exit_type=stock_exit.exit_type,
                 tracking_number=stock_exit.tracking_number,
-                sku=OrderSKUResponse(
-                    id=sku.id,
-                    name=sku.name,
-                    sku=sku.sku,
-                    client_name=sku.client_name,
-                    category=sku.category,
-                    warehouse=sku.warehouse,
-                ),
             )
         )
 
