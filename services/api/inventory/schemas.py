@@ -45,6 +45,21 @@ class SKUResponse(BaseModel):
     # Computed from movements. Never stored in the SKU table.
     current_stock: int
 
+
+class SKUListItem(BaseModel):
+    """Focused product projection used by inventory collection views."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    sku: str
+    client_name: str
+    category: Category
+    warehouse: Warehouse
+    current_stock: int
+
+
 class DirectStockEditAttempt(RequestSchema):
     """
     Represents an attempt to bypass TrackFlow's movement-based
@@ -60,6 +75,14 @@ class DirectStockEditAttempt(RequestSchema):
         "increment",
         "decrement",
     ]
+
+
+class DirectStockEditRejectedResponse(BaseModel):
+    """Public error returned when a direct stock edit is rejected."""
+
+    detail: str
+
+
 class InventoryAuditRequest(RequestSchema):
     physical_quantity: int = Field(ge=0)
 
@@ -120,24 +143,15 @@ class StockExitResponse(BaseModel):
     user_uuid: str
 
 
-class OrderSKUResponse(BaseModel):
-    id: int
-    name: str
-    sku: str
-    client_name: str
-    category: Category
-    warehouse: Warehouse
-
-
 class OrderResponse(BaseModel):
     order_type: str
     id: int
-    sku_id: int
+    product_name: str
+    product_sku: str
     quantity: int
     warehouse: Warehouse
     created_at: datetime
     user_uuid: str
-    sku: OrderSKUResponse
 
     # Inbound-only field
     reference: Optional[str] = None

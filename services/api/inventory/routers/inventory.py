@@ -8,7 +8,6 @@ from fastapi import (
     Request,
     status,
 )
-from fastapi.responses import JSONResponse
 from uuid import uuid4
 from sqlalchemy import func
 from sqlmodel import Session, select
@@ -17,11 +16,12 @@ from ..database import get_db
 from ..models import SKU, StockEntry, StockExit
 from ..schemas import (
     DirectStockEditAttempt,
+    DirectStockEditRejectedResponse,
     InventoryAuditRequest,
     InventoryAuditResponse,
     OrderResponse,
-    OrderSKUResponse,
     SKUCreate,
+    SKUListItem,
     SKUResponse,
     StockEntryCreate,
     StockEntryResponse,
@@ -135,8 +135,26 @@ def _sku_response(session: Session, sku: SKU) -> SKUResponse:
     )
 
 
-@router.get("/products", response_model=list[SKUResponse])
-def list_products(db: Session = Depends(get_db)):
+def _sku_list_item(session: Session, sku: SKU) -> SKUListItem:
+    return SKUListItem(
+        id=sku.id,
+        name=sku.name,
+        sku=sku.sku,
+        client_name=sku.client_name,
+        category=sku.category,
+        warehouse=sku.warehouse,
+        current_stock=_compute_current_stock(
+            session,
+            sku.id,
+            sku.warehouse,
+        ),
+    )
+
+
+@router.get("/products", response_model=list[SKUListItem])
+def list_products(
+    db: Session = Depends(get_db),
+) -> list[SKUListItem]:
     cached_products = app_cache.get(PRODUCTS_CACHE_KEY)
 
     if cached_products is not None:
@@ -147,7 +165,7 @@ def list_products(db: Session = Depends(get_db)):
     ).all()
 
     response = [
-        _sku_response(db, product)
+        _sku_list_item(db, product)
         for product in products
     ]
 
@@ -201,7 +219,11 @@ def get_product(id: int, db: Session = Depends(get_db)):
     product = _get_sku_or_404(db, id)
     return _sku_response(db, product)
 
-@router.patch("/products/{id}/stock")
+@router.patch(
+    "/products/{id}/stock",
+    response_model=DirectStockEditRejectedResponse,
+    status_code=status.HTTP_409_CONFLICT,
+)
 def reject_direct_stock_edit(
     id: int,
     payload: DirectStockEditAttempt,
@@ -282,16 +304,12 @@ def reject_direct_stock_edit(
         request_id=request_id,
     )
 
-    return JSONResponse(
-        status_code=status.HTTP_409_CONFLICT,
-        content={
-            "detail": (
-                "Direct stock modification is not allowed. "
-                "Stock can only be changed through inbound "
-                "or outbound orders."
-            )
-        },
-        background=background_tasks,
+    return DirectStockEditRejectedResponse(
+        detail=(
+            "Direct stock modification is not allowed. "
+            "Stock can only be changed through inbound "
+            "or outbound orders."
+        )
     )
 
 @router.post(
@@ -644,20 +662,13 @@ def list_orders(db: Session = Depends(get_db)):
             OrderResponse(
                 order_type="inbound",
                 id=entry.id,
-                sku_id=entry.sku_id,
+                product_name=sku.name,
+                product_sku=sku.sku,
                 quantity=entry.quantity,
                 warehouse=entry.warehouse,
                 created_at=entry.created_at,
                 user_uuid=entry.user_uuid,
                 reference=entry.reference,
-                sku=OrderSKUResponse(
-                    id=sku.id,
-                    name=sku.name,
-                    sku=sku.sku,
-                    client_name=sku.client_name,
-                    category=sku.category,
-                    warehouse=sku.warehouse,
-                ),
             )
         )
 
@@ -672,21 +683,14 @@ def list_orders(db: Session = Depends(get_db)):
             OrderResponse(
                 order_type="outbound",
                 id=stock_exit.id,
-                sku_id=stock_exit.sku_id,
+                product_name=sku.name,
+                product_sku=sku.sku,
                 quantity=stock_exit.quantity,
                 warehouse=stock_exit.warehouse,
                 created_at=stock_exit.created_at,
                 user_uuid=stock_exit.user_uuid,
                 exit_type=stock_exit.exit_type,
                 tracking_number=stock_exit.tracking_number,
-                sku=OrderSKUResponse(
-                    id=sku.id,
-                    name=sku.name,
-                    sku=sku.sku,
-                    client_name=sku.client_name,
-                    category=sku.category,
-                    warehouse=sku.warehouse,
-                ),
             )
         )
 

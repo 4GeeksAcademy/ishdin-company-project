@@ -5,7 +5,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from fastapi import APIRouter
 
-from .schemas import TelemetryBatch
+from .schemas import TelemetryBatch, TelemetryReceipt
 
 
 logger = logging.getLogger("api.telemetry")
@@ -27,8 +27,11 @@ router = APIRouter(
 )
 
 
-@router.post("/events")
-def receive_telemetry(batch: TelemetryBatch) -> dict[str, int]:
+@router.post(
+    "/events",
+    response_model=TelemetryReceipt,
+)
+def receive_telemetry(batch: TelemetryBatch) -> TelemetryReceipt:
     """
     Temporary telemetry receiver.
 
@@ -57,6 +60,6 @@ def receive_telemetry(batch: TelemetryBatch) -> dict[str, int]:
     request_ids,
 )
 
-    return {
-        "received": len(batch.events),
-    }
+    return TelemetryReceipt(
+        received=len(batch.events),
+    )

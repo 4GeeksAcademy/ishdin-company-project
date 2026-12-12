@@ -114,8 +114,8 @@ export default function InventoryOrdersPage() {
                       {!inbound && order.exit_type && <p className="mt-1 text-xs capitalize text-slate-500">{order.exit_type}</p>}
                     </td>
                     <td className="px-4 py-4">
-                      <p className="font-semibold text-slate-950">{order.sku.name}</p>
-                      <p className="mt-1 font-mono text-xs text-slate-500">{order.sku.sku}</p>
+                      <p className="font-semibold text-slate-950">{order.product_name}</p>
+                      <p className="mt-1 font-mono text-xs text-slate-500">{order.product_sku}</p>
                     </td>
                     <td className="px-4 py-4 font-semibold text-slate-700">{order.warehouse}</td>
                     <td className="px-4 py-4 text-lg font-bold tabular-nums text-slate-950">{order.quantity}</td>
