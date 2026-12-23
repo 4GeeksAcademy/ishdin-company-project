@@ -267,6 +267,59 @@ def test_outbound_order_decreases_stock(
     assert product_response.json()["current_stock"] == 13
 
 
+def test_outbound_order_invalidates_product_and_order_caches(
+    inventory_context: InventoryTestContext,
+) -> None:
+    product = _create_product(inventory_context)
+    _create_entry(inventory_context, product, quantity=20)
+
+    products_response = inventory_context.client.get(
+        "/inventory/products"
+    )
+    orders_response = inventory_context.client.get(
+        "/inventory/orders"
+    )
+
+    assert products_response.status_code == 200
+    assert orders_response.status_code == 200
+    assert app_cache.get(
+        inventory_routes.PRODUCTS_CACHE_KEY
+    ) is not None
+    assert app_cache.get(
+        inventory_routes.ORDERS_CACHE_KEY
+    ) is not None
+
+    outbound_response = inventory_context.client.post(
+        "/inventory/orders/outbound",
+        json={
+            "sku_id": product.id,
+            "quantity": 7,
+            "exit_type": "dispatch",
+            "tracking_number": "1Z999CACHE",
+            "warehouse": "LA",
+        },
+    )
+
+    assert outbound_response.status_code == 201
+    assert app_cache.get(
+        inventory_routes.PRODUCTS_CACHE_KEY
+    ) is None
+    assert app_cache.get(
+        inventory_routes.ORDERS_CACHE_KEY
+    ) is None
+
+    refreshed_orders = inventory_context.client.get(
+        "/inventory/orders"
+    )
+
+    assert refreshed_orders.status_code == 200
+    assert len(refreshed_orders.json()) == 2
+    assert {
+        order["order_type"]
+        for order in refreshed_orders.json()
+    } == {"inbound", "outbound"}
+
+
 def test_outbound_order_cannot_exceed_available_stock(
     inventory_context: InventoryTestContext,
 ) -> None:
